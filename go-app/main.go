@@ -1,32 +1,25 @@
 package main
 
 import (
-    "database/sql"
-    "fmt"
-    "log"
-    "os"
+    "example.com/go-app/config"
+    "example.com/go-app/routes"
+	"log"
 
-    _ "github.com/go-sql-driver/mysql"
+	"github.com/gin-gonic/gin"
 )
 
 func main() {
-    // 環境変数からDB情報取得
-    dbUser := os.Getenv("DB_USER")
-    dbPass := os.Getenv("DB_PASSWORD")
-    dbHost := os.Getenv("DB_HOST")
-    dbPort := os.Getenv("DB_PORT")
-    dbName := os.Getenv("DB_NAME")
+	// DB初期化
+	db, err := config.InitDB()
+	if err != nil {
+		log.Fatalf("DB接続失敗: %v", err)
+	}
+	// Gin初期化
+	r := gin.Default()
 
-    dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?parseTime=true", dbUser, dbPass, dbHost, dbPort, dbName)
-    db, err := sql.Open("mysql", dsn)
-    if err != nil {
-        log.Fatalf("DB接続失敗: %v", err)
-    }
-    defer db.Close()
+	// ルーティング設定
+	routes.SetupRoutes(r, db)
 
-    if err := db.Ping(); err != nil {
-        log.Fatalf("DB疎通失敗: %v", err)
-    }
-
-    fmt.Println("MySQLに接続成功！")
+	// サーバー起動
+	r.Run(":8080")
 }
